@@ -28,7 +28,7 @@ from src.models.sentiment_baseline import predict_sentiment as predict_sentiment
 from src.models.toxicity_baseline import predict_toxicity as predict_toxicity_base, train_model, TOXIC, NON_TOXIC
 from src.layers.combined_insight import generate_insight
 
-from src.models.sentiment_transformer import predict_sentiment as predict_sentiment_hf
+from src.models.sentiment_transformer_custom import predict_sentiment as predict_sentiment_hf
 from src.models.toxicity_transformer import predict_toxicity as predict_toxicity_hf
 
 # ── Styles ──────────────────────────────────────────────────────────────────
@@ -414,7 +414,7 @@ with tab_single:
                     tox_result = predict_toxicity_base(cleaned)
                     module_labels = ["VADER Sentiment", "LogReg Classifier"]
                 insight_result = generate_insight(sent_result.label, tox_result.label)
-            
+
             render_analysis_results(sent_result, tox_result, insight_result, cleaned, module_labels)
 
 
@@ -440,23 +440,23 @@ with tab_compare:
         else:
             with st.spinner("Running both pipelines simultaneously…"):
                 cleaned = clean_text(raw)
-                
+
                 # Run Baseline
                 base_sent = predict_sentiment_base(raw)
                 base_tox = predict_toxicity_base(cleaned)
                 base_insight = generate_insight(base_sent.label, base_tox.label)
-                
+
                 # Run Transformers
                 hf_sent = predict_sentiment_hf(raw)
                 hf_tox = predict_toxicity_hf(cleaned)
                 hf_insight = generate_insight(hf_sent.label, hf_tox.label)
 
             col_left, col_right = st.columns(2, gap="large")
-            
+
             with col_left:
                 st.markdown("<h3 style='text-align: center; color: #cdc9e8; font-family: Syne, sans-serif;'>Baseline Pipeline</h3>", unsafe_allow_html=True)
                 render_analysis_results(base_sent, base_tox, base_insight, cleaned, ["VADER Sentiment", "LogReg Classifier"])
-                
+
             with col_right:
                 st.markdown("<h3 style='text-align: center; color: #cdc9e8; font-family: Syne, sans-serif;'>Transformer Pipeline</h3>", unsafe_allow_html=True)
                 render_analysis_results(hf_sent, hf_tox, hf_insight, cleaned, ["RoBERTa HF Sentiment", "Transformer Toxicity"])

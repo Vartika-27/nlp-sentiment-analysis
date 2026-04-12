@@ -23,3 +23,9 @@ models/*.bin
 # OS files
 .DS_Store
 Thumbs.db
+
+artifacts/
+venv/
+__pycache__/
+.DS_Store
+*.pyc

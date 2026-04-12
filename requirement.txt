@@ -10,3 +10,4 @@ streamlit
 transformers
 datasets
 torch
+accelerate
