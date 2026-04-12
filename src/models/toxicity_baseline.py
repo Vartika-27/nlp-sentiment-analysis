@@ -10,6 +10,8 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+import pickle
+import pandas as pd
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -67,6 +69,8 @@ class EvaluationMetrics:
 # ---------------------------------------------------------------------------
 # Module-level model state
 # ---------------------------------------------------------------------------
+MODEL_PATH = Path("src/models/toxicity_baseline_model.pkl")
+
 # The pipeline is intentionally module-level so predict_toxicity() can call
 # it without requiring the caller to pass a model handle.
 _pipeline: Optional[Pipeline] = None
@@ -74,10 +78,15 @@ _pipeline: Optional[Pipeline] = None
 
 def _require_trained_model() -> Pipeline:
     """Return the trained pipeline, raising clearly if it hasn't been fitted."""
+    global _pipeline
     if _pipeline is None:
-        raise RuntimeError(
-            "Model is not trained yet. Call train_model(texts, labels) first."
-        )
+        if MODEL_PATH.exists():
+            with open(MODEL_PATH, "rb") as f:
+                _pipeline = pickle.load(f)
+        else:
+            raise RuntimeError(
+                f"Model is not trained yet ({MODEL_PATH} not found). Call train_model() first."
+            )
     return _pipeline
 
 
@@ -165,6 +174,13 @@ def train_model(
     logger.info("Training complete.")
 
     _pipeline = pipeline
+    
+    # Save the pipeline
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(MODEL_PATH, "wb") as f:
+        pickle.dump(pipeline, f)
+    logger.info(f"Model successfully saved to {MODEL_PATH}")
+
     return pipeline
 
 
@@ -329,35 +345,45 @@ def _save_confusion_matrix(cm: np.ndarray, path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    # --- toy dataset ---
-    train_texts = [
-        "You are an idiot and I hate you",
-        "Go kill yourself, nobody likes you",
-        "This is absolutely disgusting behaviour",
-        "I will destroy you, you worthless piece of trash",
-        "You're so stupid, stop talking",
-        "Shut up you moron",
-        "What an awful, hateful comment",
-        "Get out of here you loser",
-        "I hope you fail at everything in life",
-        "You disgust me",
-        "The weather is nice today",
-        "Thanks for sharing that information",
-        "I appreciate your help with this problem",
-        "Great work on the project!",
-        "Looking forward to seeing you at the event",
-        "This is a wonderful community",
-        "Have a great day everyone",
-        "Your analysis was really insightful",
-        "That recipe looks delicious!",
-        "Congratulations on your achievement",
-    ]
+    dataset_path = Path("data/toxicitydataset.csv")
 
-    train_labels = (
-        [TOXIC] * 10
-        + [NON_TOXIC] * 10
-    )
+    if dataset_path.exists():
+        logger.info(f"Loading dataset from {dataset_path}")
+        df = pd.read_csv(dataset_path)
+        train_texts = df["Text"].fillna("").astype(str).tolist()
+        train_labels = df["Label"].astype(str).tolist()
+    else:
+        logger.warning("No toxicitydataset.csv found. Using small fallback toy dataset.")
+        # --- toy dataset ---
+        train_texts = [
+            "You are an idiot and I hate you",
+            "Go kill yourself, nobody likes you",
+            "This is absolutely disgusting behaviour",
+            "I will destroy you, you worthless piece of trash",
+            "You're so stupid, stop talking",
+            "Shut up you moron",
+            "What an awful, hateful comment",
+            "Get out of here you loser",
+            "I hope you fail at everything in life",
+            "You disgust me",
+            "The weather is nice today",
+            "Thanks for sharing that information",
+            "I appreciate your help with this problem",
+            "Great work on the project!",
+            "Looking forward to seeing you at the event",
+            "This is a wonderful community",
+            "Have a great day everyone",
+            "Your analysis was really insightful",
+            "That recipe looks delicious!",
+            "Congratulations on your achievement",
+        ]
 
+        train_labels = (
+            [TOXIC] * 10
+            + [NON_TOXIC] * 10
+        )
+
+    # We evaluate on a small dummy subset just to view matrix functionality locally
     eval_texts = [
         "You are worthless and nobody cares about you",
         "What a lovely day for a walk in the park",
@@ -366,7 +392,6 @@ if __name__ == "__main__":
         "You are completely useless",
         "Thanks for your kind words!",
     ]
-
     eval_labels = [TOXIC, NON_TOXIC, TOXIC, NON_TOXIC, TOXIC, NON_TOXIC]
 
     # 1. Train

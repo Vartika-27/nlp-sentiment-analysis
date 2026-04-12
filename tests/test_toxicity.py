@@ -1,27 +1,24 @@
-from src.models.toxicity_baseline import train_model, predict_toxicity
+import sys
+from pathlib import Path
 
-# dummy dataset (temporary)
-texts = [
-    "I hate you",
-    "You are amazing",
-    "This is stupid",
-    "I love this product",
-    "You are an idiot",
-    "Great work!"
-]
+# Add project root to path so we can import src
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
-labels = ["Toxic", "Non-Toxic", "Toxic", "Non-Toxic", "Toxic", "Non-Toxic"]
+from src.models.toxicity_baseline import predict_toxicity
 
-# train model
-train_model(texts, labels)
-
-# test predictions
+# Test predictions with pre-trained baseline model (.pkl)
 samples = [
-    "You are horrible",
-    "I like this",
-    "This is dumb"
+    "You are an absolute legend at your job!",
+    "This is completely wrong you absolute moron.",
+    "Could someone explain how to properly configure the server?",
+    "I wish you would just disappear and stop existing."
 ]
 
-for text in samples:
-    result = predict_toxicity(text)
-    print(text, "->", result)
+def run_tests():
+    print("Testing toxicity model inference using the serialized model weights...")
+    for text in samples:
+        result = predict_toxicity(text)
+        print(f"[{result.label.upper():>9}] Score: {result.probability:.4f}  --  {text}")
+
+if __name__ == "__main__":
+    run_tests()
